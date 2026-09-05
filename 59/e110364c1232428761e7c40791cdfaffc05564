@@ -1,0 +1,55 @@
+src/ui/overview.rs
+  s_64a293c57ee80d::t_c475e9476a0443 60-61,63-78,81-86
+  s_64a293c57ee80d::t_aa54020fe7c2df 109-111
+  s_64a293c57ee80d::t_ae49750f4fe83f 138-140
+  s_64a293c57ee80d::t_70712a2e113dc7 90-92
+  s_64a293c57ee80d::t_f7e4dcfc1af644 162-164
+src/ui/agents.rs
+  s_64a293c57ee80d::t_b642c1a3bebba1 65-67
+src/app.rs
+  s_64a293c57ee80d::t_66b3b3199b8e90 214-217,224-227
+  s_64a293c57ee80d::t_120f1793177a94 360-366
+src/agentsview.rs
+  s_64a293c57ee80d::t_8f4eb6c81ee517 98
+  s_64a293c57ee80d::t_de5cac53527611 19-33,493
+  s_64a293c57ee80d::t_71beabea361135 356-367
+  s_64a293c57ee80d::t_f9b2b7978f7d72 75
+  s_64a293c57ee80d::t_a95d1ec1a6c219 238-239,241,243
+  s_64a293c57ee80d::t_64e520b330de72 326-329
+  s_64a293c57ee80d::t_f1d3ff20863acd 46,48
+  s_64a293c57ee80d::t_d7f6c6dbb39d9e 474-492
+  s_64a293c57ee80d::t_ef3cabc0b2254b 330,368,494-497
+src/ui/widgets.rs
+  s_64a293c57ee80d::t_c317a8ff621624 211-213
+  s_64a293c57ee80d::t_53460c8037b664 224-226
+  s_64a293c57ee80d::t_7df34941d5a7de 275-277
+  s_64a293c57ee80d::t_ef293f9a50bb9d 387-389
+  s_64a293c57ee80d::t_d1eb1f2d35074a 308-310
+  s_64a293c57ee80d::t_1adae33a8fca56 138-140
+  s_64a293c57ee80d::t_f986e65ec11f93 115-116,120,124-132
+  s_64a293c57ee80d::t_9ecf992a4ce6f5 133
+src/util.rs
+  s_64a293c57ee80d::t_0201b84ec6c6fc 97-98,101,103
+  s_64a293c57ee80d::t_41a727c37ce473 311-314
+src/ui/system.rs
+  s_64a293c57ee80d::t_97fa1308f0e366 57-59
+  s_64a293c57ee80d::t_06fea155faee38 77-79
+  s_64a293c57ee80d::t_e461baa5cef4fe 106-108,115,119,135-149
+  s_64a293c57ee80d::t_8c54e8b62c8b60 154-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "59e110364c1232428761e7c40791cdfaffc05564",
+  "prompts": {},
+  "sessions": {
+    "s_64a293c57ee80d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2e10f42e-5624-4966-9047-e516eb58f48d",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "Jacob Martin <martinjaco@gmail.com>"
+    }
+  }
+}
