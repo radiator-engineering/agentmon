@@ -1,0 +1,69 @@
+src/sys.rs
+  s_64a293c57ee80d::t_0eedf424dc61f0 1-123
+  s_64a293c57ee80d::t_2b498ff22ae566 124-128
+README.md
+  s_64a293c57ee80d::t_09b8165265ad03 1-103
+src/ui/overview.rs
+  s_64a293c57ee80d::t_38e6aed78f979a 1-179
+src/ui/theme.rs
+  s_64a293c57ee80d::t_bc8a8fb106dd13 1-78
+src/ui/widgets.rs
+  s_64a293c57ee80d::t_9af0777cef04aa 1-23,26-165,180-252,254-268,270-468
+  s_64a293c57ee80d::t_b777c9d16c3b4b 24-25
+  s_64a293c57ee80d::t_b1e1120a6c3284 269
+  s_64a293c57ee80d::t_bb15e458d31bfa 253
+  s_64a293c57ee80d::t_d2867e234d367b 166-179
+  s_64a293c57ee80d::t_ce48f130f4f5c1 469-473
+src/app.rs
+  s_64a293c57ee80d::t_d7e14277a0c574 429,443-448
+  s_64a293c57ee80d::t_680015333fcdd1 186-187
+  s_64a293c57ee80d::t_ce677e760bf640 464-469
+  s_64a293c57ee80d::t_7dd23f8ffb99f9 226,230-232
+  s_64a293c57ee80d::t_f8ce591e48752b 1-185,188-225,227-229,233-336,340-428,430-442,449-463,470-562
+  s_64a293c57ee80d::t_75ae20b6e6079b 337-339
+src/ui/system.rs
+  s_64a293c57ee80d::t_16deb90fd8f3f9 143
+  s_64a293c57ee80d::t_d75716ea79352f 67-72
+  s_64a293c57ee80d::t_5d7b08aaea0c1f 87-88,93-94
+  s_64a293c57ee80d::t_1b12589cb0d75e 1-66,73-86,89-92,95-142,144-169
+src/agentsview.rs
+  s_64a293c57ee80d::t_cd28147f2fd790 1-433
+  s_64a293c57ee80d::t_89ae5e59f12395 434-442
+src/util.rs
+  s_64a293c57ee80d::t_529263e0844dc1 1-144,232-348,365-392
+  s_64a293c57ee80d::t_17fb9fb2b174ec 173-178
+  s_64a293c57ee80d::t_4a6b7580872a10 145-172,179-231
+  s_64a293c57ee80d::t_be840eedadd932 349-364
+src/ui/agents.rs
+  s_64a293c57ee80d::t_1cd6f94bb6b0de 1-76,80-90,96-102,111,120-122,125,127-136,146,157,159,170,172-185
+  s_64a293c57ee80d::t_f365ce5054cffe 77-79,91-95,103-110,112-119,123-124,126,147-156,158,160-169,171
+  s_64a293c57ee80d::t_2f3b345005ed8a 137-145
+src/ui/mod.rs
+  s_64a293c57ee80d::t_27578189a95c75 161
+  s_64a293c57ee80d::t_aa0a5f4dd0520b 1-21,23-160,162-287
+  s_64a293c57ee80d::t_d76671d30ab484 22
+src/main.rs
+  s_64a293c57ee80d::t_825511eb2f2d55 1-180
+.gitignore
+  s_64a293c57ee80d::t_47adb14687f1cc 1
+Cargo.toml
+  s_64a293c57ee80d::t_90b8cc382e3540 1-19
+Cargo.lock
+  s_64a293c57ee80d::t_33dcf2d09181ef 1-3081
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "9bd48c3435d0b4f83a9ab2e1875388f7bde5de40",
+  "prompts": {},
+  "sessions": {
+    "s_64a293c57ee80d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2e10f42e-5624-4966-9047-e516eb58f48d",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "Jacob Martin <martinjaco@gmail.com>"
+    }
+  }
+}
