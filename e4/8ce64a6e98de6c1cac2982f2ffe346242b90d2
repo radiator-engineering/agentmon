@@ -1,0 +1,40 @@
+docs/reference.md
+  s_64a293c57ee80d::t_a9d664979435ef 35-55
+  s_64a293c57ee80d::t_0245161a0b5fd5 23
+README.md
+  s_64a293c57ee80d::t_eabc4b5d69459c 63-67
+  s_64a293c57ee80d::t_afb0e13ae39b65 56-57
+src/util.rs
+  s_64a293c57ee80d::t_0eadf42414e80b 265-286
+  s_64a293c57ee80d::t_9f6d2a9540ef14 374-395
+  s_64a293c57ee80d::t_4f7371abfff6c9 373
+docs/how-to.md
+  s_64a293c57ee80d::t_3a03d8d97208ee 82-124
+src/agentsview.rs
+  s_64a293c57ee80d::t_7646336b157ec8 275-282,306-317
+  s_64a293c57ee80d::t_f00c01b01827ac 216-217
+  s_64a293c57ee80d::t_020e8bfbf25391 522-546
+  s_64a293c57ee80d::t_09575d0369dded 318-319
+src/main.rs
+  s_64a293c57ee80d::t_5d233f72ce031b 73-88
+  s_64a293c57ee80d::t_503df9f61fc496 51
+  s_64a293c57ee80d::t_d1f331e5e0c75d 35-37
+  s_64a293c57ee80d::t_fde061746dab6c 152
+  s_64a293c57ee80d::t_79628063fe1da2 111-113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "e48ce64a6e98de6c1cac2982f2ffe346242b90d2",
+  "prompts": {},
+  "sessions": {
+    "s_64a293c57ee80d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2e10f42e-5624-4966-9047-e516eb58f48d",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "Jacob Martin <martinjaco@gmail.com>"
+    }
+  }
+}
