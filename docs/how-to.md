@@ -79,6 +79,49 @@ agentmon --fast 1000 --slow 60000
 Lower intervals give fresher data at the cost of more requests. Values below the
 floor are raised to the floor.
 
+## Show only recent sessions, or start fresh each run
+
+By default agentmon lists the most recent sessions, including old ones. To limit
+the list by start time, use `--since`.
+
+To start the list clean on every run, so it shows only sessions that begin after
+the monitor starts:
+
+```sh
+agentmon --since launch
+```
+
+To show only sessions from a specific date onward:
+
+```sh
+agentmon --since 2026-09-05
+```
+
+To use an exact instant, pass an RFC 3339 timestamp:
+
+```sh
+agentmon --since 2026-09-05T18:00:00Z
+```
+
+Notes:
+
+- This is a display filter. It hides older sessions in agentmon and deletes
+  nothing in agentsview.
+- The filter uses each session's start time. A session that started before the
+  cutoff stays hidden even if it is still running.
+- Cost and projects are aggregate figures and are not filtered.
+
+To delete old sessions from agentsview itself, which affects every agentsview
+tool, use the agentsview command instead. Preview first with `--dry-run`:
+
+```sh
+agentsview prune --before 2026-09-05 --dry-run
+```
+
+agentsview syncs sessions from the agents' own transcript files, so a later full
+resync can re-import pruned sessions. The agentmon filter above avoids that
+problem because it deletes nothing.
+
 ## Run agentmon in a herdr terminal workspace
 
 To give agentmon its own full-width tab in a herdr workspace, create the tab,

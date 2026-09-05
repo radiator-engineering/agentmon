@@ -53,10 +53,17 @@ Options:
 --url <URL>        agentsview base URL (default http://127.0.0.1:8080)
 --fast <MS>        session poll interval in ms (default 2000, min 250)
 --slow <MS>        cost/projects poll interval in ms (default 30000, min 1000)
+--since <WHEN>     show only sessions started at/after WHEN: 'launch'
+                   (this run), a date (2026-09-05), or an RFC 3339 time
 --no-agentsview    run system-only; do not poll the daemon
 --no-cost          skip the `agentsview usage daily` cost calls
 -h, --help         print help
 ```
+
+To start the session list clean on each run, pass `--since launch`. agentmon
+then shows only sessions that started after the monitor started. The filter is a
+display filter. It hides older sessions in agentmon and deletes nothing in
+agentsview. Cost and projects are aggregate figures and are not filtered.
 
 ## Keys
 

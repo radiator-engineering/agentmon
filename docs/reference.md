@@ -20,6 +20,7 @@ polls the agentsview daemon in the background.
 | `--url` | URL | `http://127.0.0.1:8080` | agentsview daemon base URL. A trailing slash is stripped. |
 | `--fast` | milliseconds | `2000` | Session and message-tail poll interval. Floor 250. |
 | `--slow` | milliseconds | `30000` | Cost and projects poll interval. Floor 1000. |
+| `--since` | when | none | Show only sessions started at or after this cutoff. See below. |
 | `--no-agentsview` | none | off | Run system-only. Make no daemon requests. |
 | `--no-cost` | none | off | Skip the `agentsview usage daily` cost calls. |
 | `-h`, `--help` | none | | Print usage and exit. |
@@ -30,6 +31,27 @@ Argument handling:
 - An unparsable `--fast` or `--slow` value is ignored and the default stays.
 - An unknown flag prints usage and exits with status 2.
 - `--help` prints usage and exits with status 0.
+
+### The `--since` cutoff
+
+`--since <WHEN>` accepts one of these forms for `WHEN`:
+
+| Form | Example | Meaning |
+| --- | --- | --- |
+| `launch` or `now` | `--since launch` | The moment agentmon started. Each run begins clean. |
+| A date | `--since 2026-09-05` | Midnight UTC on that date. |
+| An RFC 3339 time | `--since 2026-09-05T18:00:00Z` | That exact instant. |
+
+Behavior:
+
+- The filter compares each session's `started_at` to the cutoff. A session that
+  started before the cutoff is hidden, even if it is still running.
+- A session with an unreadable `started_at` is hidden while a cutoff is set.
+- The filter changes only what agentmon shows. It deletes nothing in agentsview.
+- Cost and projects are aggregate figures. `--since` does not filter them.
+- An unparsable `WHEN` prints an error and usage, then exits with status 2. This
+  is stricter than `--fast` and `--slow`, so a typo never silently shows the
+  whole history.
 
 ## Key bindings
 

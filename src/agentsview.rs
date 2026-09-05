@@ -213,6 +213,8 @@ pub struct PollConfig {
     pub fast: Duration,
     pub slow: Duration,
     pub use_cli_cost: bool,
+    /// When set, drop sessions that started before this Unix-seconds cutoff.
+    pub since_unix: Option<i64>,
 }
 
 /// The background poll loop. Owns the reqwest client and runs two cadences
@@ -270,6 +272,14 @@ async fn poll_fast(
 ) {
     match fetch_sessions(client, &cfg.base_url).await {
         Ok((sessions, total)) => {
+            // Apply the `--since` cutoff before anything downstream sees the
+            // list, so selection and the message tail stay consistent with it.
+            let sessions = filter_since(sessions, cfg.since_unix);
+            let total = if cfg.since_unix.is_some() {
+                sessions.len() as u64
+            } else {
+                total
+            };
             // Tail the selected session, or the most recent one if none.
             let target = selected
                 .borrow()
@@ -291,6 +301,20 @@ async fn poll_fast(
             let _ = tx.send(AgentData::Status(ConnStatus::Offline)).await;
         }
     }
+}
+
+/// Keep only sessions that started at or after `since` (Unix seconds). A session
+/// whose `started_at` cannot be parsed is dropped when a cutoff is set, so a
+/// fresh view never shows an undated row. With `None`, the list is unchanged.
+fn filter_since(mut sessions: Vec<Session>, since: Option<i64>) -> Vec<Session> {
+    if let Some(cut) = since {
+        sessions.retain(|s| {
+            crate::util::parse_rfc3339_to_unix(&s.started_at)
+                .map(|t| t >= cut)
+                .unwrap_or(false)
+        });
+    }
+    sessions
 }
 
 async fn poll_slow(client: &reqwest::Client, cfg: &PollConfig, tx: &mpsc::Sender<AgentData>) {
@@ -494,5 +518,30 @@ mod tests {
         assert_eq!(resp.sessions[0].id, "live-1");
         assert_eq!(resp.sessions[0].ended_at, None);
         assert_eq!(resp.sessions[1].id, "ok-2");
+    }
+
+    #[test]
+    fn filter_since_keeps_only_newer_and_drops_undated() {
+        let row = |id: &str, started: &str| Session {
+            id: id.to_string(),
+            started_at: started.to_string(),
+            ..Default::default()
+        };
+        let sessions = vec![
+            row("old", "2026-09-05T17:00:00Z"),
+            row("new", "2026-09-05T19:00:00Z"),
+            row("exact", "2026-09-05T18:00:00Z"),
+            row("undated", ""),
+        ];
+        // Cutoff at 18:00 UTC.
+        let cut = crate::util::parse_rfc3339_to_unix("2026-09-05T18:00:00Z");
+        let kept = filter_since(sessions.clone(), cut);
+        let ids: Vec<&str> = kept.iter().map(|s| s.id.as_str()).collect();
+        // At-or-after the cutoff is kept; the undated row is dropped.
+        assert_eq!(ids, vec!["new", "exact"]);
+
+        // With no cutoff, the list passes through unchanged, undated row and all.
+        let all = filter_since(sessions, None);
+        assert_eq!(all.len(), 4);
     }
 }

@@ -32,6 +32,9 @@ struct Config {
     tick: Duration,
     use_agentsview: bool,
     use_cli_cost: bool,
+    /// When set, show only sessions that started at or after this Unix-seconds
+    /// cutoff. `None` shows the full recent list.
+    since: Option<i64>,
 }
 
 impl Config {
@@ -45,6 +48,7 @@ impl Config {
             tick: Duration::from_millis(250),
             use_agentsview: true,
             use_cli_cost: true,
+            since: None,
         };
         let mut args = std::env::args().skip(1);
         while let Some(arg) = args.next() {
@@ -64,6 +68,22 @@ impl Config {
                 "--slow" => {
                     if let Some(ms) = args.next().and_then(|v| v.parse::<u64>().ok()) {
                         cfg.slow = Duration::from_millis(ms.max(1000));
+                    }
+                }
+                "--since" => {
+                    // A bad value here would silently show everything, which is
+                    // the opposite of the request, so reject it loudly.
+                    let value = args.next().unwrap_or_default();
+                    match crate::util::parse_since_arg(&value, crate::ui::now_unix()) {
+                        Some(cut) => cfg.since = Some(cut),
+                        None => {
+                            eprintln!(
+                                "agentmon: could not parse --since value '{value}' \
+                                 (use 'launch', a date like 2026-09-05, or an RFC 3339 time)\n"
+                            );
+                            print_usage();
+                            std::process::exit(2);
+                        }
                     }
                 }
                 "-h" | "--help" => {
@@ -88,7 +108,9 @@ fn print_usage() {
          OPTIONS:\n\
          \x20   --url <URL>        agentsview base URL (default http://127.0.0.1:8080)\n\
          \x20   --fast <MS>        session poll interval in ms (default 2000, min 250)\n\
-         \x20   --slow <MS>        cost/projects poll interval in ms (default 30000)\n\
+         \x20   --slow <MS>        cost/projects poll interval in ms (default 30000, min 1000)\n\
+         \x20   --since <WHEN>     show only sessions started at/after WHEN:\n\
+         \x20                      'launch' (this run), a date (2026-09-05), or an RFC 3339 time\n\
          \x20   --no-agentsview    run system-only; do not poll the daemon\n\
          \x20   --no-cost          skip the `agentsview usage daily` cost calls\n\
          \x20   -h, --help         print this help\n\n\
@@ -127,6 +149,7 @@ async fn run(terminal: &mut ratatui::DefaultTerminal, cfg: Config) -> anyhow::Re
             fast: cfg.fast,
             slow: cfg.slow,
             use_cli_cost: cfg.use_cli_cost,
+            since_unix: cfg.since,
         };
         tokio::spawn(poll_task(poll_cfg, data_tx, sel_rx, Arc::clone(&refresh)));
     }

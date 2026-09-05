@@ -262,6 +262,28 @@ pub fn parse_rfc3339_to_unix(s: &str) -> Option<i64> {
     Some(days * 86_400 + hour * 3_600 + minute * 60 + second)
 }
 
+/// Resolve a `--since` argument to a Unix-seconds cutoff.
+///
+/// `"launch"` or `"now"` (any case) resolves to `now`. Otherwise the value is
+/// parsed as a full RFC 3339 timestamp, or as a bare `YYYY-MM-DD` date read as
+/// 00:00:00 UTC. Returns `None` when the value is not recognized, so the caller
+/// can reject it rather than silently show everything.
+pub fn parse_since_arg(value: &str, now: i64) -> Option<i64> {
+    let v = value.trim();
+    if v.eq_ignore_ascii_case("launch") || v.eq_ignore_ascii_case("now") {
+        return Some(now);
+    }
+    if let Some(t) = parse_rfc3339_to_unix(v) {
+        return Some(t);
+    }
+    // A bare date has no time part; read it as midnight UTC.
+    let b = v.as_bytes();
+    if v.len() == 10 && b[4] == b'-' && b[7] == b'-' {
+        return parse_rfc3339_to_unix(&format!("{v}T00:00:00Z"));
+    }
+    None
+}
+
 /// Days from the Unix epoch (1970-01-01) to `y-m-d`, using Howard Hinnant's
 /// `days_from_civil` algorithm. Valid for the proleptic Gregorian calendar.
 fn days_from_civil(y: i64, m: i64, d: i64) -> Option<i64> {
@@ -346,6 +368,29 @@ mod tests {
         assert_eq!(parse_rfc3339_to_unix("1970-01-02T00:00:00Z"), Some(86_400));
         assert_eq!(parse_rfc3339_to_unix("not-a-date"), None);
         assert_eq!(parse_rfc3339_to_unix(""), None);
+    }
+
+    #[test]
+    fn since_argument_parsing() {
+        let now = 1_757_090_923;
+        // "launch"/"now" resolve to the passed-in clock, case-insensitively.
+        assert_eq!(parse_since_arg("launch", now), Some(now));
+        assert_eq!(parse_since_arg("LAUNCH", now), Some(now));
+        assert_eq!(parse_since_arg("now", now), Some(now));
+        // A full RFC 3339 timestamp parses to its own instant, not `now`.
+        assert_eq!(
+            parse_since_arg("2026-09-05T17:08:43.546Z", now),
+            parse_rfc3339_to_unix("2026-09-05T17:08:43.546Z")
+        );
+        // A bare date reads as midnight UTC.
+        assert_eq!(
+            parse_since_arg("2026-09-05", now),
+            parse_rfc3339_to_unix("2026-09-05T00:00:00Z")
+        );
+        // Unrecognized values are rejected, not silently treated as `now`.
+        assert_eq!(parse_since_arg("yesterday", now), None);
+        assert_eq!(parse_since_arg("2026-09", now), None);
+        assert_eq!(parse_since_arg("", now), None);
     }
 
     #[test]
