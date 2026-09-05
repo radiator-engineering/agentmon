@@ -54,6 +54,9 @@ fn render_stacked(f: &mut Frame, app: &mut App, area: Rect, bp: Breakpoints) {
 }
 
 fn cpu_strip(f: &mut Frame, app: &App, area: Rect) {
+    if area.height < 2 {
+        return;
+    }
     let cpu = f64::from(app.sys.global_cpu);
     let block = widgets::panel(&format!("cpu {cpu:.0}%"), false);
     let inner = block.inner(area);
@@ -71,6 +74,9 @@ pub fn compact(f: &mut Frame, app: &App, area: Rect, bp: Breakpoints) {
 }
 
 fn cores_panel(f: &mut Frame, app: &App, area: Rect, bp: Breakpoints) {
+    if area.height < 2 {
+        return;
+    }
     let block = widgets::panel("cores", false);
     let inner = block.inner(area);
     f.render_widget(block, area);
@@ -97,17 +103,20 @@ fn cores_panel(f: &mut Frame, app: &App, area: Rect, bp: Breakpoints) {
 }
 
 fn mem_swap_panel(f: &mut Frame, app: &App, area: Rect, bp: Breakpoints) {
+    if area.height < 2 {
+        return;
+    }
     let block = widgets::panel("memory · swap", false);
     let inner = block.inner(area);
     f.render_widget(block, area);
     if inner.height == 0 {
         return;
     }
+    // Two gauge rows over a memory-history sparkline that fills the remainder.
     let rows = Layout::vertical([
         Constraint::Length(1),
         Constraint::Length(1),
-        Constraint::Length(1),
-        Constraint::Length(1),
+        Constraint::Min(0),
     ])
     .split(inner);
 
@@ -123,23 +132,28 @@ fn mem_swap_panel(f: &mut Frame, app: &App, area: Rect, bp: Breakpoints) {
         ),
         bp,
     );
-    if rows.len() > 2 {
-        let swap_pct = pct(app.sys.swap_used, app.sys.swap_total);
-        widgets::ramp_line_gauge(
-            f,
-            rows[2],
-            swap_pct,
-            format!(
-                "swap {} / {}",
-                util::humanize_bytes(app.sys.swap_used),
-                util::humanize_bytes(app.sys.swap_total)
-            ),
-            bp,
-        );
+    let swap_pct = pct(app.sys.swap_used, app.sys.swap_total);
+    widgets::ramp_line_gauge(
+        f,
+        rows[1],
+        swap_pct,
+        format!(
+            "swap {} / {}",
+            util::humanize_bytes(app.sys.swap_used),
+            util::humanize_bytes(app.sys.swap_total)
+        ),
+        bp,
+    );
+    if rows[2].height > 0 {
+        let hist = widgets::hist_vec(&app.mem_hist);
+        widgets::mem_sparkline(f, rows[2], &hist);
     }
 }
 
 fn load_panel(f: &mut Frame, app: &App, area: Rect) {
+    if area.height < 2 {
+        return;
+    }
     let block = widgets::panel(&format!("load · uptime · {}", app.host), false);
     let inner = block.inner(area);
     f.render_widget(block, area);

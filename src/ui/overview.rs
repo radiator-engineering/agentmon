@@ -57,22 +57,39 @@ fn render_digest(f: &mut Frame, app: &mut App, area: Rect, bp: Breakpoints) {
     }
 }
 
-/// Narrow layout: everything in one vertical column.
+/// Narrow layout: everything in one vertical column. Drops the spend block
+/// when the terminal is short so the sessions list always keeps room.
 fn render_stacked(f: &mut Frame, app: &mut App, area: Rect, bp: Breakpoints) {
-    let rows = Layout::vertical([
-        Constraint::Length(6),
-        Constraint::Length(4),
-        Constraint::Length(7),
-        Constraint::Min(0),
-    ])
-    .split(area);
+    let show_spend = !bp.h_short;
+    let constraints = if show_spend {
+        vec![
+            Constraint::Length(6),
+            Constraint::Length(4),
+            Constraint::Length(7),
+            Constraint::Min(0),
+        ]
+    } else {
+        vec![
+            Constraint::Length(6),
+            Constraint::Length(4),
+            Constraint::Min(0),
+        ]
+    };
+    let rows = Layout::vertical(constraints).split(area);
     cpu_panel(f, app, rows[0], bp);
     mem_panel(f, app, rows[1], bp);
-    widgets::spend_block(f, app, rows[2], bp);
-    widgets::sessions_list(f, app, rows[3], false, bp);
+    if show_spend {
+        widgets::spend_block(f, app, rows[2], bp);
+        widgets::sessions_list(f, app, rows[3], false, bp);
+    } else {
+        widgets::sessions_list(f, app, rows[2], false, bp);
+    }
 }
 
 fn cpu_panel(f: &mut Frame, app: &App, area: Rect, bp: Breakpoints) {
+    if area.height < 2 {
+        return;
+    }
     let block = widgets::panel("cpu", false);
     let inner = block.inner(area);
     f.render_widget(block, area);
@@ -89,6 +106,9 @@ fn cpu_panel(f: &mut Frame, app: &App, area: Rect, bp: Breakpoints) {
 }
 
 fn mem_panel(f: &mut Frame, app: &App, area: Rect, bp: Breakpoints) {
+    if area.height < 2 {
+        return;
+    }
     let block = widgets::panel("memory", false);
     let inner = block.inner(area);
     f.render_widget(block, area);
@@ -115,6 +135,9 @@ fn mem_panel(f: &mut Frame, app: &App, area: Rect, bp: Breakpoints) {
 }
 
 fn load_panel(f: &mut Frame, app: &App, area: Rect) {
+    if area.height < 2 {
+        return;
+    }
     let block = widgets::panel("load · uptime", false);
     let inner = block.inner(area);
     f.render_widget(block, area);
@@ -136,6 +159,9 @@ fn load_panel(f: &mut Frame, app: &App, area: Rect) {
 }
 
 fn top_procs_panel(f: &mut Frame, app: &App, area: Rect) {
+    if area.height < 2 {
+        return;
+    }
     let block = widgets::panel("top processes", false);
     let inner = block.inner(area);
     let visible = inner.height as usize;

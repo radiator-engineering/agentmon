@@ -62,6 +62,9 @@ fn render_stacked(f: &mut Frame, app: &mut App, area: Rect, bp: Breakpoints) {
 }
 
 fn session_header(f: &mut Frame, app: &App, area: Rect, bp: Breakpoints) {
+    if area.height < 2 {
+        return;
+    }
     let block = widgets::panel("session", false);
     let inner = block.inner(area);
     f.render_widget(block, area);

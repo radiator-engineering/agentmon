@@ -94,11 +94,13 @@ pub fn humanize_bytes(bytes: u64) -> String {
 
 /// Compact count formatter: 1.2k, 3.4M, 5.0B. Values under 1000 print whole.
 pub fn humanize_count(n: u64) -> String {
+    // Band edges pulled in to 999_950 so a value that would round to "1000.0k"
+    // promotes to "1.0M" (and likewise M -> B) instead of a nonsensical unit.
     if n < 1_000 {
         n.to_string()
-    } else if n < 1_000_000 {
+    } else if n < 999_950 {
         format!("{:.1}k", n as f64 / 1_000.0)
-    } else if n < 1_000_000_000 {
+    } else if n < 999_950_000 {
         format!("{:.1}M", n as f64 / 1_000_000.0)
     } else {
         format!("{:.1}B", n as f64 / 1_000_000_000.0)
@@ -306,6 +308,10 @@ mod tests {
         assert_eq!(humanize_count(999), "999");
         assert_eq!(humanize_count(1200), "1.2k");
         assert_eq!(humanize_count(3_400_000), "3.4M");
+        // Band-boundary rounding must promote, not print "1000.0k"/"1000.0M".
+        assert_eq!(humanize_count(999_999), "1.0M");
+        assert_eq!(humanize_count(999_999_999), "1.0B");
+        assert_eq!(humanize_count(999_949), "999.9k");
     }
 
     #[test]

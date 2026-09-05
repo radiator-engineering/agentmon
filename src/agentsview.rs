@@ -16,6 +16,21 @@ use tokio::sync::{Notify, mpsc, watch};
 
 use crate::util::ConnStatus;
 
+/// Deserialize a JSON array element-by-element, dropping any element that fails
+/// to parse instead of failing the whole array. One malformed session/message
+/// row from the daemon therefore never blanks the entire feed.
+fn lenient_vec<'de, D, T>(de: D) -> Result<Vec<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: serde::de::DeserializeOwned,
+{
+    let raw: Vec<serde_json::Value> = Vec::deserialize(de)?;
+    Ok(raw
+        .into_iter()
+        .filter_map(|v| serde_json::from_value(v).ok())
+        .collect())
+}
+
 /// One coding-agent session row from `/api/v1/sessions`.
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct Session {
@@ -28,8 +43,9 @@ pub struct Session {
     pub first_message: Option<String>,
     #[serde(default)]
     pub started_at: String,
+    /// Absent/null on a still-running session; falls back to `started_at`.
     #[serde(default)]
-    pub ended_at: String,
+    pub ended_at: Option<String>,
     #[serde(default)]
     pub message_count: u32,
     #[serde(default)]
@@ -56,7 +72,7 @@ pub struct Session {
 
 #[derive(Debug, Clone, Default, Deserialize)]
 struct SessionsResponse {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "lenient_vec")]
     sessions: Vec<Session>,
     #[serde(default)]
     total: u64,
@@ -79,7 +95,7 @@ pub struct Message {
 
 #[derive(Debug, Clone, Default, Deserialize)]
 struct MessagesResponse {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "lenient_vec")]
     messages: Vec<Message>,
 }
 
@@ -219,8 +235,12 @@ pub async fn poll_task(
         }
     };
 
+    // Delay (not the default Burst) so a slow fetch cannot make the interval
+    // fire a flurry of catch-up ticks back-to-back when it recovers.
     let mut fast = tokio::time::interval(cfg.fast);
+    fast.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     let mut slow = tokio::time::interval(cfg.slow);
+    slow.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
 
     loop {
         tokio::select! {
@@ -303,7 +323,11 @@ async fn fetch_messages(
     base: &str,
     id: &str,
 ) -> reqwest::Result<Vec<Message>> {
-    let url = format!("{base}/api/v1/sessions/{id}/messages?limit=30&roles=user,assistant");
+    // direction=desc with no `from` returns the NEWEST page (the live tail);
+    // app.rs re-sorts ascending by ordinal for chronological display.
+    let url = format!(
+        "{base}/api/v1/sessions/{id}/messages?limit=30&direction=desc&roles=user,assistant"
+    );
     let resp: MessagesResponse = client
         .get(&url)
         .send()
@@ -329,11 +353,19 @@ async fn fetch_projects(client: &reqwest::Client, base: &str) -> reqwest::Result
 /// Cost is CLI-only (no REST daily route). Missing binary or non-zero exit
 /// degrades to `None`, and the UI hides the cost panels.
 async fn fetch_cost_cli() -> Option<CostSummary> {
-    let output = tokio::process::Command::new("agentsview")
-        .args(["usage", "daily", "--json"])
-        .output()
-        .await
-        .ok()?;
+    // Bound the subprocess: without a timeout a hung CLI (e.g. blocked dialing a
+    // down daemon) would freeze the whole poller. kill_on_drop reaps the child
+    // when the timeout future is dropped; a timeout degrades to None.
+    let output = tokio::time::timeout(
+        Duration::from_secs(4),
+        tokio::process::Command::new("agentsview")
+            .args(["usage", "daily", "--json"])
+            .kill_on_drop(true)
+            .output(),
+    )
+    .await
+    .ok()?
+    .ok()?;
     if !output.status.success() {
         return None;
     }
@@ -438,5 +470,29 @@ mod tests {
             .into_vec();
         assert_eq!(v.len(), 1);
         assert_eq!(v[0].name, "ConduitShaderLab");
+    }
+
+    #[test]
+    fn sessions_parse_is_row_isolated() {
+        // Row 1: a still-running session with ended_at:null (must be KEPT).
+        // Row 2: malformed — a non-Option field is null (must be DROPPED).
+        // Row 3: fine (must be KEPT). One bad row never blanks the feed.
+        let json = r#"
+        {"sessions":[
+          {"id":"live-1","agent":"claude","project":"p","started_at":"2026-09-05T16:00:00Z","ended_at":null,"health_grade":"A"},
+          {"id":"bad-1","agent":null,"project":"p","started_at":"2026-09-05T16:00:00Z"},
+          {"id":"ok-2","agent":"codex","project":"q","started_at":"2026-09-05T16:00:00Z","ended_at":"2026-09-05T16:05:00Z","health_grade":"B"}
+        ],"total":3}
+        "#;
+        let resp: SessionsResponse = serde_json::from_str(json).unwrap();
+        assert_eq!(resp.total, 3);
+        assert_eq!(
+            resp.sessions.len(),
+            2,
+            "the malformed row should be dropped"
+        );
+        assert_eq!(resp.sessions[0].id, "live-1");
+        assert_eq!(resp.sessions[0].ended_at, None);
+        assert_eq!(resp.sessions[1].id, "ok-2");
     }
 }

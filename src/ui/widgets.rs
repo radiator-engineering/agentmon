@@ -112,19 +112,32 @@ pub fn ramp_line_gauge(f: &mut Frame, area: Rect, pct: f64, label: String, bp: B
     f.render_widget(lg, area);
 }
 
-/// A CPU-history sparkline scaled to 100%.
-pub fn cpu_sparkline(f: &mut Frame, area: Rect, hist: &[u64]) {
+/// A percent-history sparkline scaled to 100%, in the given color.
+fn pct_sparkline(f: &mut Frame, area: Rect, hist: &[u64], color: Color) {
     let spark = Sparkline::default()
         .data(hist)
         .max(100)
-        .style(Style::default().fg(theme::ACCENT));
+        .style(Style::default().fg(color));
     f.render_widget(spark, area);
+}
+
+/// A CPU-history sparkline (accent).
+pub fn cpu_sparkline(f: &mut Frame, area: Rect, hist: &[u64]) {
+    pct_sparkline(f, area, hist, theme::ACCENT);
+}
+
+/// A memory-history sparkline (dim, to sit under the memory gauges).
+pub fn mem_sparkline(f: &mut Frame, area: Rect, hist: &[u64]) {
+    pct_sparkline(f, area, hist, theme::FG_DIM);
 }
 
 /// The sessions list (selectable). `show_msgs` appends the message count.
 /// Borrows `app.sessions` to build owned items, then `app.sessions_state` to
 /// render — the two borrows never overlap.
 pub fn sessions_list(f: &mut Frame, app: &mut App, area: Rect, focused: bool, bp: Breakpoints) {
+    if area.height < 2 {
+        return;
+    }
     let block = panel("sessions", focused);
     if app.sessions.is_empty() {
         let inner = block.inner(area);
@@ -195,10 +208,9 @@ fn session_item(s: &Session, now: i64, bp: Breakpoints) -> ListItem<'static> {
 
 /// Relative age of a session from `ended_at` (falling back to `started_at`).
 fn session_age(s: &Session, now: i64) -> String {
-    let stamp = if s.ended_at.is_empty() {
-        &s.started_at
-    } else {
-        &s.ended_at
+    let stamp = match s.ended_at.as_deref() {
+        Some(e) if !e.is_empty() => e,
+        _ => &s.started_at,
     };
     match util::parse_rfc3339_to_unix(stamp) {
         Some(t) => util::humanize_age(now - t),
@@ -209,6 +221,9 @@ fn session_age(s: &Session, now: i64) -> String {
 /// The spend block: today's figure big and bold, a 7-day sparkline, and the
 /// week/total line. Hides gracefully when cost is unavailable or still loading.
 pub fn spend_block(f: &mut Frame, app: &App, area: Rect, bp: Breakpoints) {
+    if area.height < 2 {
+        return;
+    }
     let block = panel("spend", false);
     let inner = block.inner(area);
     f.render_widget(block, area);
@@ -257,6 +272,9 @@ pub fn spend_block(f: &mut Frame, app: &App, area: Rect, bp: Breakpoints) {
 
 /// The projects table, top by session count.
 pub fn projects_table(f: &mut Frame, app: &App, area: Rect) {
+    if area.height < 2 {
+        return;
+    }
     let block = panel("projects", false);
     if app.projects.is_empty() {
         let inner = block.inner(area);
@@ -287,6 +305,9 @@ pub fn projects_table(f: &mut Frame, app: &App, area: Rect) {
 /// The full, scrollable process table (System tab). Builds owned rows from the
 /// filtered/sorted process view, then renders with `app.proc_state`.
 pub fn process_table(f: &mut Frame, app: &mut App, area: Rect, focused: bool, bp: Breakpoints) {
+    if area.height < 2 {
+        return;
+    }
     let title = format!("processes · sort {}", app.proc_sort.label());
     let title = if app.filter_agents {
         format!("{title} · agents")
@@ -363,6 +384,9 @@ fn process_row(p: &ProcInfo, bp: Breakpoints) -> Row<'static> {
 /// The message tail for the selected session, role-tinted, newest at the
 /// bottom. Follows the bottom unless the user has scrolled up.
 pub fn message_tail(f: &mut Frame, app: &mut App, area: Rect, focused: bool) {
+    if area.height < 2 {
+        return;
+    }
     let title = "messages · live";
     let block = panel(title, focused);
 

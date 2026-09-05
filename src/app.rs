@@ -211,14 +211,20 @@ impl App {
         match data {
             AgentData::Sessions { sessions, total } => {
                 self.mark_ok();
+                // Keep the highlight on the SAME session across a refresh, even
+                // when the daemon reorders rows by activity. Fall back to the
+                // clamped old index only if that session is gone.
+                let prev_id = self.selected_session_id();
                 self.sessions = sessions;
                 self.total_sessions = total;
                 if self.sessions.is_empty() {
                     self.sessions_state.select(None);
                 } else {
                     let max = self.sessions.len() - 1;
-                    let cur = self.sessions_state.selected().unwrap_or(0).min(max);
-                    self.sessions_state.select(Some(cur));
+                    let idx = prev_id
+                        .and_then(|id| self.sessions.iter().position(|s| s.id == id))
+                        .unwrap_or_else(|| self.sessions_state.selected().unwrap_or(0).min(max));
+                    self.sessions_state.select(Some(idx));
                 }
             }
             AgentData::Messages {
@@ -351,9 +357,13 @@ impl App {
                 }
                 let cur = self.sessions_state.selected().unwrap_or(0) as i64;
                 let next = (cur + delta).clamp(0, len as i64 - 1) as usize;
-                self.sessions_state.select(Some(next));
-                // Moving to a new session re-follows its tail.
-                self.msg_follow = true;
+                // Only re-follow when the selection actually moves to a
+                // different session; a no-op boundary move must not yank a
+                // scrolled-up tail back to the newest message.
+                if next as i64 != cur {
+                    self.sessions_state.select(Some(next));
+                    self.msg_follow = true;
+                }
             }
             Tab::System => {
                 let len = self.visible_procs().len();
