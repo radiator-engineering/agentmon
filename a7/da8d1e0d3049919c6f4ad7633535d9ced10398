@@ -1,0 +1,29 @@
+docs/how-to.md
+  s_64a293c57ee80d::t_b05c7f0bed96cc 1-131
+docs/tutorial.md
+  s_64a293c57ee80d::t_4965fadd3306a6 1-134
+docs/reference.md
+  s_64a293c57ee80d::t_76abfda101b9d5 1-165
+docs/explanation.md
+  s_64a293c57ee80d::t_e1847706f0cbdb 1-141
+README.md
+  s_64a293c57ee80d::t_24f84ea93c80fe 3-6,14,19-20,29-31,33-35,43-49,55,79-91,94-96,103-104,109,121-124
+docs/README.md
+  s_64a293c57ee80d::t_9ca8ada8d0b069 1-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "a7da8d1e0d3049919c6f4ad7633535d9ced10398",
+  "prompts": {},
+  "sessions": {
+    "s_64a293c57ee80d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2e10f42e-5624-4966-9047-e516eb58f48d",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "Jacob Martin <martinjaco@gmail.com>"
+    }
+  }
+}
